@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transport Network Pathfinding - Dijkstra & A* Visualization</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%235555ff'/><path d='M6 16L16 6L26 16M16 6V26' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/><circle cx='10' cy='20' r='2.5' fill='%2300ff88'/><circle cx='16' cy='12' r='2.5' fill='white'/><circle cx='22' cy='20' r='2.5' fill='%23ff4757'/></svg>">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <path d="M4 16L16 4L28 16M16 4V28" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="8" cy="20" r="2" fill="currentColor"/>
+                        <circle cx="16" cy="12" r="2" fill="currentColor"/>
+                        <circle cx="24" cy="20" r="2" fill="currentColor"/>
+                    </svg>
+                    <h1>Transport Pathfinding Studio</h1>
+                </div>
+                <div class="subtitle">Visualize Dijkstra, A* & Capacity-Constrained Routing</div>
+            </div>
+            <div class="header-right">
+                <button class="btn-icon" id="helpBtn" title="Help">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M10 14V14.01M10 11C10 9.5 11.5 9 11.5 7.5C11.5 6.5 10.8 6 10 6C9.2 6 8.5 6.5 8.5 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Sidebar - Controls -->
+            <aside class="sidebar sidebar-left">
+                <div class="panel">
+                    <h3 class="panel-title">Mode</h3>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" data-mode="select">
+                            <svg width="18" height="18" viewBox="0 0 18 18">
+                                <path d="M3 3L15 9L9 10L7 15L3 3Z" fill="currentColor"/>
+                            </svg>
+                            <span>Select</span>
+                        </button>
+                        <button class="mode-btn" data-mode="add-node">
+                            <svg width="18" height="18" viewBox="0 0 18 18">
+                                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2" fill="none"/>
+                                <path d="M9 6V12M6 9H12" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            <span>Add Node</span>
+                        </button>
+                        <button class="mode-btn" data-mode="add-edge">
+                            <svg width="18" height="18" viewBox="0 0 18 18">
+                                <circle cx="4" cy="9" r="2" fill="currentColor"/>
+                                <circle cx="14" cy="9" r="2" fill="currentColor"/>
+                                <line x1="6" y1="9" x2="12" y2="9" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            <span>Add Edge</span>
+                        </button>
+                        <button class="mode-btn" data-mode="delete">
+                            <svg width="18" height="18" viewBox="0 0 18 18">
+                                <path d="M4 4L14 14M14 4L4 14" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            <span>Delete</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Transport Type</h3>
+                    <div class="transport-selector">
+                        <button class="transport-btn active" data-type="train">
+                            <svg width="18" height="18" viewBox="0 0 18 18">
+                                <rect x="3" y="4" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                                <circle cx="6" cy="13" r="1" fill="currentColor"/>
+                                <circle cx="12" cy="13" r="1" fill="currentColor"/>
+                                <path d="M3 8H15" stroke="currentColor" stroke-width="1.5"/>
+                            </svg>
+                            <span>Train</span>
+                        </button>
+                        <button class="transport-btn" data-type="bus">
+                            <svg width="18" height="18" viewBox="0 0 18 18">
+                                <rect x="4" y="3" width="10" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                                <circle cx="7" cy="13" r="1" fill="currentColor"/>
+                                <circle cx="11" cy="13" r="1" fill="currentColor"/>
+                                <path d="M4 7H14M9 3V7" stroke="currentColor" stroke-width="1.5"/>
+                            </svg>
+                            <span>Bus</span>
+                        </button>
+                        <button class="transport-btn" data-type="road">
+                            <svg width="18" height="18" viewBox="0 0 18 18">
+                                <path d="M3 9H15M6 6L6 12M12 6L12 12" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+                            </svg>
+                            <span>Road</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Algorithm</h3>
+                    <div class="algorithm-selector">
+                        <label class="radio-label">
+                            <input type="radio" name="algorithm" value="dijkstra" checked>
+                            <span class="radio-custom"></span>
+                            <span class="radio-text">Dijkstra's Algorithm</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="algorithm" value="astar">
+                            <span class="radio-custom"></span>
+                            <span class="radio-text">A* Algorithm</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="algorithm" value="both">
+                            <span class="radio-custom"></span>
+                            <span class="radio-text">Compare Both</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Pathfinding</h3>
+                    <div class="pathfinding-controls">
+                        <button class="btn btn-secondary" id="setStartBtn">
+                            <svg width="16" height="16" viewBox="0 0 16 16">
+                                <circle cx="8" cy="8" r="6" fill="currentColor"/>
+                            </svg>
+                            Set Start Node
+                        </button>
+                        <button class="btn btn-secondary" id="setEndBtn">
+                            <svg width="16" height="16" viewBox="0 0 16 16">
+                                <path d="M8 2L12 6H9V14H7V6H4L8 2Z" fill="currentColor"/>
+                            </svg>
+                            Set End Node
+                        </button>
+                        <button class="btn btn-primary" id="findPathBtn" disabled>
+                            <svg width="16" height="16" viewBox="0 0 16 16">
+                                <path d="M2 2L14 8L2 14V2Z" fill="currentColor"/>
+                            </svg>
+                            Find Path
+                        </button>
+                        <button class="btn btn-secondary" id="clearPathBtn">
+                            <svg width="16" height="16" viewBox="0 0 16 16">
+                                <path d="M3 3L13 13M13 3L3 13" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            Clear Path
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Visualization</h3>
+                    <div class="control-group">
+                        <label class="control-label">
+                            <span>Speed</span>
+                            <span class="speed-value">50 ms</span>
+                        </label>
+                        <input type="range" id="speedSlider" min="10" max="500" value="50" class="slider">
+                    </div>
+                    <div class="control-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showWeights" checked>
+                            <span class="checkbox-custom"></span>
+                            <span>Show Weights</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showCapacity" checked>
+                            <span class="checkbox-custom"></span>
+                            <span>Show Capacity</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="animateSearch" checked>
+                            <span class="checkbox-custom"></span>
+                            <span>Animate Search</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Network</h3>
+                    <div class="network-controls">
+                        <button class="btn btn-secondary btn-block" id="clearNetworkBtn">Clear Network</button>
+                        <select id="presetSelector" class="select">
+                            <option value="">Load Preset...</option>
+                            <option value="simple">Simple Network</option>
+                            <option value="city">City Transit</option>
+                            <option value="regional">Regional Network</option>
+                            <option value="complex">Complex Grid</option>
+                        </select>
+                        <div class="btn-group">
+                            <button class="btn btn-secondary" id="exportBtn">Export</button>
+                            <button class="btn btn-secondary" id="importBtn">Import</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Canvas Area -->
+            <main class="canvas-container">
+                <canvas id="networkCanvas"></canvas>
+                <div class="canvas-overlay">
+                    <div class="zoom-controls">
+                        <button class="zoom-btn" id="zoomInBtn">+</button>
+                        <button class="zoom-btn" id="zoomResetBtn">⊙</button>
+                        <button class="zoom-btn" id="zoomOutBtn">−</button>
+                    </div>
+                </div>
+                <div class="instructions" id="instructions">
+                    <p><strong>Quick Start:</strong></p>
+                    <p>1. Load a preset or add nodes by clicking "Add Node" and clicking the canvas</p>
+                    <p>2. Connect nodes with "Add Edge" mode</p>
+                    <p>3. Set start and end nodes, then click "Find Path"</p>
+                </div>
+            </main>
+
+            <!-- Right Sidebar - Stats & Info -->
+            <aside class="sidebar sidebar-right">
+                <div class="panel">
+                    <h3 class="panel-title">Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">Nodes</div>
+                            <div class="stat-value" id="statNodes">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Edges</div>
+                            <div class="stat-value" id="statEdges">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Explored</div>
+                            <div class="stat-value" id="statExplored">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Path Length</div>
+                            <div class="stat-value" id="statPathLength">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel" id="selectedNodePanel" style="display: none;">
+                    <h3 class="panel-title">Selected Node</h3>
+                    <div class="property-list">
+                        <div class="property-item">
+                            <label>Name</label>
+                            <input type="text" id="nodeNameInput" class="input-text">
+                        </div>
+                        <div class="property-item">
+                            <label>X Position</label>
+                            <input type="number" id="nodePosX" class="input-text" readonly>
+                        </div>
+                        <div class="property-item">
+                            <label>Y Position</label>
+                            <input type="number" id="nodePosY" class="input-text" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel" id="selectedEdgePanel" style="display: none;">
+                    <h3 class="panel-title">Selected Edge</h3>
+                    <div class="property-list">
+                        <div class="property-item">
+                            <label>Weight (Distance)</label>
+                            <input type="number" id="edgeWeightInput" class="input-text" min="1" step="1">
+                        </div>
+                        <div class="property-item">
+                            <label>Capacity</label>
+                            <input type="number" id="edgeCapacityInput" class="input-text" min="1" step="1">
+                        </div>
+                        <div class="property-item">
+                            <label>Current Load</label>
+                            <input type="number" id="edgeLoadInput" class="input-text" min="0" step="1">
+                        </div>
+                        <div class="property-item">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="edgeBidirectional">
+                                <span class="checkbox-custom"></span>
+                                <span>Bidirectional</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel" id="algorithmResultsPanel" style="display: none;">
+                    <h3 class="panel-title">Algorithm Results</h3>
+                    <div class="results-content" id="resultsContent"></div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Legend</h3>
+                    <div class="legend-list">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #00ff88;"></div>
+                            <span>Start Node</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ff4757;"></div>
+                            <span>End Node</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffd93d;"></div>
+                            <span>Exploring</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #00d2ff;"></div>
+                            <span>Final Path</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #6c5ce7;"></div>
+                            <span>Train</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fd79a8;"></div>
+                            <span>Bus</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #a29bfe;"></div>
+                            <span>Road</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Capacity Status</h3>
+                    <div class="capacity-info">
+                        <div class="capacity-legend">
+                            <div class="capacity-bar-demo">
+                                <div class="capacity-fill" style="width: 30%; background: #00ff88;"></div>
+                            </div>
+                            <span>0-50% (Good)</span>
+                        </div>
+                        <div class="capacity-legend">
+                            <div class="capacity-bar-demo">
+                                <div class="capacity-fill" style="width: 70%; background: #ffd93d;"></div>
+                            </div>
+                            <span>50-80% (Moderate)</span>
+                        </div>
+                        <div class="capacity-legend">
+                            <div class="capacity-bar-demo">
+                                <div class="capacity-fill" style="width: 95%; background: #ff4757;"></div>
+                            </div>
+                            <span>80-100% (Critical)</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Modal for Import -->
+    <div class="modal" id="importModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Import Network</h3>
+                <button class="modal-close" id="closeImportModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <textarea id="importTextarea" class="textarea" placeholder="Paste your network JSON here..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelImportBtn">Cancel</button>
+                <button class="btn btn-primary" id="confirmImportBtn">Import</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Help -->
+    <div class="modal" id="helpModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Help & Shortcuts</h3>
+                <button class="modal-close" id="closeHelpModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="help-section">
+                    <h4>Modes</h4>
+                    <ul>
+                        <li><strong>Select:</strong> Click nodes/edges to select and edit properties</li>
+                        <li><strong>Add Node:</strong> Click on canvas to create new transport nodes</li>
+                        <li><strong>Add Edge:</strong> Click two nodes to connect them</li>
+                        <li><strong>Delete:</strong> Click nodes/edges to remove them</li>
+                    </ul>
+                </div>
+                <div class="help-section">
+                    <h4>Algorithms</h4>
+                    <ul>
+                        <li><strong>Dijkstra:</strong> Finds shortest path, explores uniformly</li>
+                        <li><strong>A*:</strong> Uses heuristic for faster pathfinding</li>
+                        <li><strong>Compare Both:</strong> Run both algorithms side-by-side</li>
+                    </ul>
+                </div>
+                <div class="help-section">
+                    <h4>Keyboard Shortcuts</h4>
+                    <ul>
+                        <li><kbd>S</kbd> - Select mode</li>
+                        <li><kbd>N</kbd> - Add node mode</li>
+                        <li><kbd>E</kbd> - Add edge mode</li>
+                        <li><kbd>D</kbd> - Delete mode</li>
+                        <li><kbd>Space</kbd> - Run pathfinding</li>
+                        <li><kbd>Esc</kbd> - Clear selection</li>
+                        <li><kbd>Delete</kbd> - Delete selected</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
